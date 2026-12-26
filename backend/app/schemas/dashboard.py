@@ -35,10 +35,27 @@ class DocumentItem(BaseModel):
     file_size_bytes: int
     status: str
     chunk_count: int
+    word_count: int = 0
+    char_count: int = 0
+    error_message: str = ""
     is_demo: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class DocumentDetailItem(DocumentItem):
+    extracted_text: str = ""
+
+
+class DocumentUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    category: Optional[str] = None
+
+
+class DeleteDocumentResponse(BaseModel):
+    deleted: bool
+    id: int
 
 
 class InterviewSessionItem(BaseModel):

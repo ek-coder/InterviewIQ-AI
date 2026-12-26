@@ -410,7 +410,21 @@ export function DashboardPage() {
                           {doc.category} · {doc.file_type} · {doc.chunk_count} chunks
                         </p>
                       </div>
-                      <StatusBadge variant="success">Indexed</StatusBadge>
+                      <StatusBadge
+                        variant={
+                          doc.status === "indexed"
+                            ? "success"
+                            : doc.status === "extracted"
+                            ? "info"
+                            : "danger"
+                        }
+                      >
+                        {doc.status === "indexed"
+                          ? "Indexed"
+                          : doc.status === "extracted"
+                          ? "Extracted"
+                          : "Failed"}
+                      </StatusBadge>
                     </li>
                   ))}
                 </ul>

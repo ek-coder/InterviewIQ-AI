@@ -167,13 +167,13 @@ export function DashboardLayout() {
             <div className="rounded-lg bg-slate-900/90 border border-slate-800 p-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-slate-300">Sprint Milestone</span>
-                <span className="font-mono text-sky-400">Day 1 / 7</span>
+                <span className="font-mono text-sky-400">Day 2 / 7</span>
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                <div className="h-full w-[14%] rounded-full bg-sky-400" />
+                <div className="h-full w-[29%] rounded-full bg-sky-400" />
               </div>
               <p className="mt-2 text-[11px] text-slate-400">
-                Foundation & Dashboard active
+                Document ingestion & KB active
               </p>
             </div>
           )}

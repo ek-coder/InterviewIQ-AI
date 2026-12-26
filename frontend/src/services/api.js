@@ -10,17 +10,20 @@ class ApiError extends Error {
 
 async function request(path, options = {}) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 10000);
+  const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 15000);
+
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const headers = {
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(options.headers || {}),
+  };
 
   const url = `${API_BASE_URL}/api${path}`;
   try {
     const response = await fetch(url, {
       ...options,
       signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
+      headers,
     });
 
     if (!response.ok) {
@@ -48,10 +51,29 @@ async function request(path, options = {}) {
 export const api = {
   getHealth: () => request("/health"),
   getDashboardStats: () => request("/dashboard/stats"),
-  getDocuments: (category = "All") => {
-    const query = category && category !== "All" ? `?category=${encodeURIComponent(category)}` : "";
-    return request(`/documents${query}`);
+  getDocuments: (category = "All", search = "") => {
+    const params = new URLSearchParams();
+    if (category && category !== "All") params.set("category", category);
+    if (search && search.trim()) params.set("search", search.trim());
+    const qs = params.toString();
+    return request(`/documents${qs ? `?${qs}` : ""}`);
   },
+  getDocument: (documentId) => request(`/documents/${documentId}`),
+  uploadDocument: (formData) =>
+    request("/documents/upload", {
+      method: "POST",
+      body: formData,
+      timeoutMs: 30000,
+    }),
+  updateDocument: (documentId, payload) =>
+    request(`/documents/${documentId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteDocument: (documentId) =>
+    request(`/documents/${documentId}`, {
+      method: "DELETE",
+    }),
   getInterviews: (interviewType = "All") => {
     const query =
       interviewType && interviewType !== "All"

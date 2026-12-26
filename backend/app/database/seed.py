@@ -3,75 +3,129 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Document, InterviewSession, StudyPlanTask, UserSetting
 
+DEMO_DOCUMENT_TEXTS = {
+    "Resume_AI_Developer_2026.pdf": (
+        "Alex Chen — AI & Full-Stack Developer\n"
+        "Skills: Python, FastAPI, React, Tailwind CSS, LangChain, ChromaDB, scikit-learn, PostgreSQL, Docker.\n\n"
+        "Projects:\n"
+        "1. AutismAI: Built an early-screening tabular ML pipeline comparing Random Forest, XGBoost, and SVM. "
+        "Achieved 0.91 ROC-AUC using stratified 5-fold cross-validation and GridSearchCV hyperparameter tuning.\n"
+        "2. R-Mail: Smart email triage assistant using semantic search embeddings, FastAPI background workers, and React."
+    ),
+    "TechNova_AI_Developer_JD.pdf": (
+        "Role: AI Developer — TechNova Labs\n"
+        "Responsibilities:\n"
+        "- Design and ship Retrieval-Augmented Generation (RAG) workflows with citation grounding.\n"
+        "- Build FastAPI microservices and clean React interfaces.\n"
+        "- Evaluate ML models with precision, recall, F1, and latency benchmarks."
+    ),
+    "AutismAI_Project_Architecture.docx": (
+        "AutismAI Screening Architecture\n"
+        "Dataset preprocessing: Missing value imputation, one-hot encoding for categorical behavioral markers.\n"
+        "Model selection rationale: Chose Random Forest over RBF-kernel SVM for non-linear feature interactions, "
+        "interpretability via feature importances, and lower sensitivity to feature scaling."
+    ),
+    "R_Mail_System_Design.md": (
+        "R-Mail Smart Email Client Architecture\n"
+        "Uses FastAPI REST endpoints, asynchronous IMAP sync, SQLite metadata cache, and vector embeddings for "
+        "priority inbox clustering and fast semantic thread lookup."
+    ),
+    "DBMS_SQL_Interview_Notes.txt": (
+        "SQL & DBMS Revision Notes\n"
+        "- INNER JOIN returns matching rows from both tables; LEFT JOIN preserves all left-table rows.\n"
+        "- Composite B-Tree indexes follow leftmost prefix matching.\n"
+        "- Window functions (ROW_NUMBER, RANK, DENSE_RANK) compute aggregates without collapsing rows."
+    ),
+}
+
 
 def seed_demo_data(db: Session) -> None:
-    """Seed clearly labelled demo data for Day 1 foundation when database is empty."""
+    """Seed clearly labelled demo data for foundation & Day 2 preview when database is empty."""
     has_sessions = db.query(InterviewSession).first() is not None
-    has_docs = db.query(Document).first() is not None
+    existing_docs = db.query(Document).all()
     has_tasks = db.query(StudyPlanTask).first() is not None
     has_settings = db.query(UserSetting).first() is not None
 
     now = datetime.now(timezone.utc)
 
-    if not has_docs:
-        demo_docs = [
-            Document(
-                title="Software & AI Developer Resume (2026)",
-                filename="Resume_AI_Developer_2026.pdf",
-                category="Resume",
-                file_type="PDF",
-                file_size_bytes=284600,
-                status="indexed",
-                chunk_count=18,
-                is_demo=True,
-                created_at=now - timedelta(days=5),
+    if not existing_docs:
+        demo_specs = [
+            (
+                "Software & AI Developer Resume (2026)",
+                "Resume_AI_Developer_2026.pdf",
+                "Resume",
+                "PDF",
+                284600,
+                18,
+                5,
             ),
-            Document(
-                title="AI Developer Role — TechNova Labs",
-                filename="TechNova_AI_Developer_JD.pdf",
-                category="Job Description",
-                file_type="PDF",
-                file_size_bytes=142300,
-                status="indexed",
-                chunk_count=11,
-                is_demo=True,
-                created_at=now - timedelta(days=4),
+            (
+                "AI Developer Role — TechNova Labs",
+                "TechNova_AI_Developer_JD.pdf",
+                "Job Description",
+                "PDF",
+                142300,
+                11,
+                4,
             ),
-            Document(
-                title="AutismAI — ML Screening Pipeline Docs",
-                filename="AutismAI_Project_Architecture.docx",
-                category="Project",
-                file_type="DOCX",
-                file_size_bytes=518900,
-                status="indexed",
-                chunk_count=26,
-                is_demo=True,
-                created_at=now - timedelta(days=3),
+            (
+                "AutismAI — ML Screening Pipeline Docs",
+                "AutismAI_Project_Architecture.docx",
+                "Project",
+                "DOCX",
+                518900,
+                26,
+                3,
             ),
-            Document(
-                title="R-Mail — Smart Email Client Architecture",
-                filename="R_Mail_System_Design.md",
-                category="Project",
-                file_type="TXT",
-                file_size_bytes=94200,
-                status="indexed",
-                chunk_count=14,
-                is_demo=True,
-                created_at=now - timedelta(days=2),
+            (
+                "R-Mail — Smart Email Client Architecture",
+                "R_Mail_System_Design.md",
+                "Project",
+                "TXT",
+                94200,
+                14,
+                2,
             ),
-            Document(
-                title="SQL Joins, Indexing & DBMS Revision Notes",
-                filename="DBMS_SQL_Interview_Notes.txt",
-                category="Technical Notes",
-                file_type="TXT",
-                file_size_bytes=68400,
-                status="indexed",
-                chunk_count=16,
-                is_demo=True,
-                created_at=now - timedelta(days=1),
+            (
+                "SQL Joins, Indexing & DBMS Revision Notes",
+                "DBMS_SQL_Interview_Notes.txt",
+                "Technical Notes",
+                "TXT",
+                68400,
+                16,
+                1,
             ),
         ]
+        demo_docs = []
+        for title, filename, category, file_type, size_bytes, chunks, days_ago in demo_specs:
+            text = DEMO_DOCUMENT_TEXTS.get(filename, "")
+            demo_docs.append(
+                Document(
+                    title=title,
+                    filename=filename,
+                    stored_filename="",
+                    category=category,
+                    file_type=file_type,
+                    file_size_bytes=size_bytes,
+                    status="indexed",
+                    chunk_count=chunks,
+                    word_count=len(text.split()),
+                    char_count=len(text),
+                    extracted_text=text,
+                    error_message="",
+                    is_demo=True,
+                    created_at=now - timedelta(days=days_ago),
+                )
+            )
         db.add_all(demo_docs)
+    else:
+        # Backfill Day 2 text fields on existing Day 1 demo rows if needed
+        for doc in existing_docs:
+            if doc.is_demo and not doc.extracted_text and doc.filename in DEMO_DOCUMENT_TEXTS:
+                sample_text = DEMO_DOCUMENT_TEXTS[doc.filename]
+                doc.extracted_text = sample_text
+                doc.word_count = len(sample_text.split())
+                doc.char_count = len(sample_text)
 
     if not has_sessions:
         demo_sessions = [

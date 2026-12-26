@@ -145,18 +145,6 @@ def get_dashboard_stats(db: Session = Depends(get_db)) -> DashboardStatsResponse
     )
 
 
-@router.get("/documents", response_model=List[DocumentItem])
-def list_documents(
-    category: str | None = Query(default=None),
-    db: Session = Depends(get_db),
-) -> List[DocumentItem]:
-    query = db.query(Document)
-    if category and category != "All":
-        query = query.filter(Document.category == category)
-    docs = query.order_by(Document.created_at.desc()).all()
-    return [DocumentItem.model_validate(d) for d in docs]
-
-
 @router.get("/interviews", response_model=List[InterviewSessionItem])
 def list_interviews(
     interview_type: str | None = Query(default=None),
